@@ -140,13 +140,15 @@ button.x{padding:0;width:32px;height:32px;min-width:0;font-size:.75rem;border-ra
 .ac{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 .ac:empty{display:none}
 .ac button.sg{text-align:left;padding:9px 12px;border-radius:12px;font-size:.95rem;box-shadow:2px 2px 0 var(--ink)}
+.rate button.tree{width:100%;font-size:1.3rem;padding:12px 0;letter-spacing:1px;background:linear-gradient(100deg,#ff3b3b,#ff7a1a,#ffb347,#ffd84d);color:#2a2140}
+.rate button.tree.on{animation:none;transform:scale(1.02);box-shadow:4px 4px 0 var(--ink),0 0 0 4px var(--acc2)}
 </style>
 </head>
 <body>
 <div class="scene" id="scene" aria-hidden="true"></div>
 <main id="app"></main>
 <script>
-const VERSION="3.0";
+const VERSION="3.1";
 // [назва, "на ..." для питання, символ]
 const S={
  ist:["Історія","історії","📜"],tech:["Технології","технологіях","🛠️"],bio:["Біологія","біології","🧬"],
@@ -194,7 +196,7 @@ const SCHED={
  B:[["es","math","eng","eng","fr","physast","hg"],["fr","math","es","pe"],["fr","eng","inf","part","nolunch"],["pe","prog","fr","math"],["es","fr","mus","math","hg","nat"]],
 };
 const RATE=["💀","😭","😢","😞","😐","🙂","😊","😄","🤩","🔥"];
-const rEmo=r=>r===100?"💯":RATE[Math.min(Math.max(r,1),10)-1];
+const rEmo=r=>r===1000?"":r===100?"💯":RATE[Math.min(Math.max(r,1),10)-1];
 
 const st={step:"who",who:null,week:null,list:[],i:0,ans:[],dbg:null,dbgOpen:false,ed:null};
 const $=document.getElementById("app");
@@ -237,7 +239,12 @@ document.addEventListener("focusout",ev=>{const i=ev.target.dataset&&ev.target.d
 document.addEventListener("visibilitychange",()=>{if(document.hidden)persist()});
 addEventListener("pagehide",persist);
 const e=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const okAns=a=>a.text.trim().length>0&&a.r!==0;
+// ===== ТИМЧАСОВО: у Максима всі уроки "Математика" замінені (щоб прибрати — видали цей блок і SK) =====
+const TEMP=["Їбана хуйня","їбаній хуйні","🌀"];
+const isTemp=l=>l&&l[0]===TEMP[0];
+const SK=k=>(st.who==="max"&&k==="math")?TEMP:S[k];
+const rTxt=r=>r===1000?"-TREE(3)":r;
+const okAns=a=>a.r===1000||(a.text.trim().length>0&&a.r!==0);
 
 function datePill(){return `<span class="date">📅 ${dateLine()}</span>`}
 function dayIdx(){return st.dbg!==null?st.dbg:new Date().getDay()}
@@ -266,7 +273,7 @@ function baseList(raw){ // уроки дня по одному (подвійні
  const sc=dayKeys(raw),noL=raw.includes("nolunch");
  return sc.map((k,i)=>{
   let a=i,b=i;while(a>0&&sc[a-1]===k)a--;while(b<sc.length-1&&sc[b+1]===k)b++;
-  return [...S[k].slice(0,3),b>a?i-a+1:0,i];
+  return [...SK(k).slice(0,3),b>a?i-a+1:0,i];
  }).concat(noL?[]:[LUNCH]);
 }
 function mergedList(base,mg){ // застосувати "об'єднані" подвійні уроки
@@ -300,6 +307,15 @@ function mergeLesson(){
 }
 const LESSONS=[...new Map(Object.values(S).map(v=>[v[0],v])).values()]; // усі уроки зі списку розкладу
 const lc=x=>x.toLocaleLowerCase("uk");
+let phPool=[];
+const newPool=()=>{phPool=LESSONS.map(l=>l[0]);for(let i=phPool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[phPool[i],phPool[j]]=[phPool[j],phPool[i]]}};
+newPool();
+const phText=i=>"Урок, напр. "+phPool[i%phPool.length];
+setInterval(()=>{ // раз на кілька секунд підказки змінюються (поле, у якому зараз пишуть, не чіпаємо)
+ if(st.step!=="hw")return;
+ newPool();
+ document.querySelectorAll("input.lesson").forEach((el,i)=>{if(el!==document.activeElement)el.placeholder=phText(i)});
+},4500);
 function acHtml(i,q){ // підказки під час друку назви уроку
  q=lc(q.trim());if(!q)return "";
  const m=LESSONS.map((l,idx)=>{const n=lc(l[0]);return {l,idx,r:n.startsWith(q)?0:n.split(/[\s,.\-]+/).some(w=>w.startsWith(q))?1:n.includes(q)?2:9}}).filter(x=>x.r<9).sort((a,b)=>a.r-b.r).slice(0,6);
@@ -310,7 +326,7 @@ function tomorrowList(){ // уроки наступного навчальног
  const w=dayIdx(),n=w===5?1:w+1; // п'ятниця → понеділок
  const wk=st.who==="roma"?"roma":(w===5?(st.week==="A"?"B":"A"):st.week); // у Максима після п'ятниці тиждень A↔B змінюється
  const sc=dayKeys((SCHED[wk]||[])[n-1]||[]);
- return sc.filter((k,i)=>k!==sc[i-1]).map(k=>S[k]);
+ return sc.filter((k,i)=>k!==sc[i-1]).map(k=>SK(k));
 }
 function begin(){
  const idx=dayIdx();
@@ -362,16 +378,16 @@ function render(){
   const l=st.list[st.i],a=st.ans[st.i],last=st.i===st.list.length-1;
   h=`${datePill()}<div class="bar"><i style="width:${st.i/st.list.length*100}%"></i></div>${st.restored?'<p class="sub" style="margin:0 0 8px">↩️ Продовжуємо з того місця, де ти зупинився</p>':""}
   <h2>${l[2]} ${l===LUNCH?"Що ти їв на обід?":`Що у тебе було на ${e(l[1])}${l[3]?" ("+l[3]+"-й урок)":""}?`}</h2>
-  <textarea id="txt" placeholder="${l===LUNCH?'Що їли, смачно чи ні...':'Напиши, що було на уроці...'}">${e(a.r<0?"":a.text)}</textarea>
+  ${isTemp(l)&&a.r!==1000?"":`<textarea id="txt" placeholder="${l===LUNCH?'Що їли, смачно чи ні...':'Напиши, що було на уроці...'}">${e(a.r<0?"":a.text)}</textarea>`}
   <p class="sub" style="margin-bottom:8px">${l===LUNCH?"Оцінка обіду":"Оцінка уроку"}</p>
-  <div class="row rate">${RATE.map((r,i)=>`<button class="${a.r===i+1?'on':''}" style="--c:hsl(${i*13} 95% 62%)" data-r="${i+1}">${r}<small>${i+1}</small></button>`).join("")}<button class="hundred ${a.r===100?'on':''}" data-r="100">💯 <b>100</b></button></div>
+  <div class="row rate">${isTemp(l)?`<button class="tree ${a.r===1000?'on':''}" data-r="1000">-TREE(3)</button>`:RATE.map((r,i)=>`<button class="${a.r===i+1?'on':''}" style="--c:hsl(${i*13} 95% 62%)" data-r="${i+1}">${r}<small>${i+1}</small></button>`).join("")+(l===LUNCH?`<button class="hundred ${a.r===100?'on':''}" data-r="100">💯 <b>100</b></button>`:"")}</div>
   <div class="row"><span id="act">${actBtn(a,last)}</span><button class="ghost" data-act="prev">← Назад</button></div>
-  <p class="sub" id="hint" style="font-size:.85rem" ${okAns(a)?"hidden":""}>Щоб піти далі, напиши опис і постав оцінку. Або натисни, що уроку не було. Якщо була заміна, натисни «Була заміна» і розкажи, що було.</p>`;
+  <p class="sub" id="hint" style="font-size:.85rem" ${okAns(a)?"hidden":""}>${isTemp(l)?"Натисни велику кнопку оцінки, щоб піти далі. Або натисни, що уроку не було.":"Щоб піти далі, напиши опис і постав оцінку. Або натисни, що уроку не було. Якщо була заміна, натисни «Була заміна» і розкажи, що було."}</p>`;
  }else if(st.step==="hw"){
   const nd=nextDay();
   h=`${datePill()}<div class="hero">📝</div><h2>Домашнє завдання на ${nd.word}</h2>
   <p class="sub" style="margin-bottom:12px">${nd.full}. Почни писати назву уроку, і програма підкаже, а ти натиснеш на потрібний. Потім напиши, що задали, і приблизно скільки хвилин це займе (час можна не писати).</p>
-  ${st.hw.map((r,i)=>`<div class="hwr"><div class="top"><input type="text" class="lesson" data-hwl="${i}" placeholder="Урок, напр. Зарубіжна література" value="${e(r.l)}" maxlength="40" autocomplete="off"><button class="x" data-act="hwRm" data-i="${i}" aria-label="Видалити">✖</button></div><div class="ac" data-ac="${i}"></div><div class="hw"><textarea data-hwt="${i}" placeholder="Що задали">${e(r.t)}</textarea><input type="text" data-hwm="${i}" placeholder="Хв" value="${e(r.m)}" maxlength="20" autocomplete="off"></div></div>`).join("")}
+  ${st.hw.map((r,i)=>`<div class="hwr"><div class="top"><input type="text" class="lesson" data-hwl="${i}" placeholder="${e(phText(i))}" value="${e(r.l)}" maxlength="40" autocomplete="off"><button class="x" data-act="hwRm" data-i="${i}" aria-label="Видалити">✖</button></div><div class="ac" data-ac="${i}"></div><div class="hw"><textarea data-hwt="${i}" placeholder="Що задали">${e(r.t)}</textarea><input type="text" data-hwm="${i}" placeholder="Хв" value="${e(r.m)}" maxlength="20" autocomplete="off"></div></div>`).join("")}
   <div class="row"><button data-act="hwAdd">➕ Додати ще</button><button data-act="hwTomorrow">📅 Уроки на ${nd.word}</button></div>
   <div class="row"><button class="go" data-act="hwNext">Далі ➡️</button><button class="ghost" data-act="prev">← Назад</button></div>`;
  }else if(st.step==="news"){
@@ -426,8 +442,8 @@ function build(){
    if(l===LUNCH)return `${title} — не було`;
    return `${l[2]} ${strike(l[0]+(l[3]?", "+l[3]+"-й урок":""))} — скасовано`;
   }
-  rated.push(Math.min(a.r,10));
-  return `${title} — ${a.r}/10 ${rEmo(a.r)}\n${a.text.trim()}`;
+  if(a.r!==1000)rated.push(Math.min(a.r,10));
+  return `${title} — ${rTxt(a.r)}/10${rEmo(a.r)?" "+rEmo(a.r):""}${a.text.trim()?"\n"+a.text.trim():""}`;
  }).join("\n\n");
  let avg="⭐ Середня оцінка дня (уроки й обід): —";
  if(rated.length){
@@ -436,7 +452,7 @@ function build(){
  }
  const nd=nextDay(),one=x=>x.trim().replace(/\s*\n\s*/g," ");
  const hw=st.hw.map(r=>({n:one(r.l),t:one(r.t),m:one(r.m)})).filter(r=>r.t);
- const hwB=`📝 Домашнє завдання на ${nd.word} (${nd.date}):\n`+(hw.length?hw.map(r=>(r.n?r.n+" | ":"")+r.t+(r.m?" | "+(/^\d+$/.test(r.m)?r.m+" хв":r.m):"")).join("\n"):"немає 🎉");
+ const hwB=`📝 Домашнє завдання на ${nd.word} (${nd.date}):\n`+(hw.length?hw.map(r=>(r.n?r.n+" | ":"")+r.t+(r.m?" | "+(/хв\.?$/i.test(r.m)?r.m:r.m+" хв"):"")).join("\n"):"немає 🎉");
  const nw=st.news.filter(x=>x.trim());
  const nwB=`📰 Новини зі школи:\n`+(nw.length?nw.map((x,i)=>`${i+1}. ${x.trim()}`).join("\n"):"немає");
  return `${ic} ${nm}\n📅 ${dateLine()}\n\n${body}\n\n${avg}\n\n${hwB}\n\n${nwB}`;
