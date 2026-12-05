@@ -144,7 +144,7 @@ button.x{padding:0;width:32px;height:32px;min-width:0;font-size:.75rem;border-ra
 .rate button.tree.on{animation:none;transform:scale(1.02);box-shadow:4px 4px 0 var(--ink),0 0 0 4px var(--acc2)}
 .note{font-size:.85rem;opacity:.7;margin:-4px 0 10px}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:6}
-.snow i{position:absolute;top:-30px;font-style:normal;color:#e8f4ff;text-shadow:0 0 3px #6aa8ff,0 0 7px #9cc9ff;animation:snow linear infinite}
+.snow i{position:absolute;top:-30px;font-style:normal;color:#e8f4ff;text-shadow:0 0 3px #6aa8ff;animation:snow linear infinite}
 @keyframes snow{to{transform:translate(var(--dx),calc(100vh + 40px)) rotate(360deg)}}
 .garland{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:26px;z-index:7;pointer-events:none}
 .garland svg{position:absolute;inset:0;width:100%;height:100%}
@@ -385,7 +385,7 @@ function render(){
   dbg=true;
   h=bothClosed()?`<div class="hero">⛄</div><h1>Сайт тимчасово закритий</h1><p class="sub">Зараз канікули ❄️ Відпочивайте, набирайтеся сил і гарно проводьте свята! 🎄<br>Максим повертається ${HOL.max.back}, Рома ${HOL.roma.back}.</p>`:
   `<div class="hero">🎒</div><h1>Що було в школі?</h1><p class="sub">Розкажи, як пройшов день! Хто ти?</p>
-  <div class="row"><button class="big roma" data-who="roma"><span>😎</span>Рома</button><button class="big max" data-who="max"><span>🥐</span>Максим</button></div>`;
+  <div class="row"><button class="big roma" data-who="roma"><span>🍕</span>Рома</button><button class="big max" data-who="max"><span>🥐</span>Максим</button></div>`;
  }else if(st.step==="holiday"){
   h=`<div class="hero">⛄</div><h1>Канікули!</h1><p class="sub">Зараз канікули 🎄 Відпочивай, набирайся сил і гарно проводь свята! Вертайся ${HOL[st.holWho].back}, на тебе вже чекатимуть уроки 😉</p>
   <button class="go" data-act="home">← Назад</button>`;
@@ -426,7 +426,7 @@ function render(){
   <button data-act="prev">← Назад</button><button data-act="home">Заново</button></div>`;
  }else if(st.step==="edWho"){
   h=`<div class="hero">✏️</div><h2>Чий розклад змінюємо?</h2>
-  <div class="row"><button class="big roma" data-ed="roma"><span>😎</span>Рома</button><button class="big wa" data-ed="A"><span>🅰️</span>Максим, тиждень A</button><button class="big wb" data-ed="B"><span>🅱️</span>Максим, тиждень B</button></div>
+  <div class="row"><button class="big roma" data-ed="roma"><span>🍕</span>Рома</button><button class="big wa" data-ed="A"><span>🅰️</span>Максим, тиждень A</button><button class="big wb" data-ed="B"><span>🅱️</span>Максим, тиждень B</button></div>
   <button class="ghost" data-act="home">← Назад</button>`;
  }else if(st.step==="edDay"){
   const d=st.ed,L=d.lists[d.day];
@@ -457,7 +457,7 @@ function render(){
 }
 const strike=t=>[...t].map(c=>c+"\u0336").join("");
 function build(){
- const nm=st.who==="roma"?"Рома":"Максим",ic=st.who==="roma"?"😎":"🥐";
+ const nm=st.who==="roma"?"Рома":"Максим",ic=st.who==="roma"?"🍕":"🥐";
  const rated=[];
  const body=st.list.map((l,i)=>{
   const a=st.ans[i],title=`${l[2]} ${l[0]}${l[3]?", "+l[3]+"-й урок":""}${dbl(l)?" (2 уроки)":""}${a.sub?" (заміна 🔄)":""}`;
@@ -551,8 +551,8 @@ $.addEventListener("click",async ev=>{
 });
 (function(){ // сніжок
  const el=document.createElement("div");el.className="snow";el.setAttribute("aria-hidden","true");
- const ch=["❄","❅","❆","•","❄"],n=matchMedia("(max-width:600px)").matches?26:40;
- el.innerHTML=Array.from({length:n},()=>{const dur=10+Math.random()*10;return `<i style="left:${(Math.random()*100).toFixed(1)}%;font-size:${(8+Math.random()*12).toFixed(0)}px;opacity:${(.55+Math.random()*.4).toFixed(2)};--dx:${(Math.random()*80-40).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random()*dur).toFixed(1)}s">${ch[Math.floor(Math.random()*ch.length)]}</i>`}).join("");
+ const ch=["❄","❅","❆","•","❄"],n=matchMedia("(max-width:600px)").matches?14:22;
+ el.innerHTML=Array.from({length:n},()=>{const dur=18+Math.random()*14;return `<i style="left:${(Math.random()*100).toFixed(1)}%;font-size:${(8+Math.random()*12).toFixed(0)}px;opacity:${(.25+Math.random()*.3).toFixed(2)};--dx:${(Math.random()*80-40).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random()*dur).toFixed(1)}s">${ch[Math.floor(Math.random()*ch.length)]}</i>`}).join("");
  document.body.appendChild(el);
 })();
 (function(){ // гірлянда
