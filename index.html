@@ -142,13 +142,24 @@ button.x{padding:0;width:32px;height:32px;min-width:0;font-size:.75rem;border-ra
 .ac button.sg{text-align:left;padding:9px 12px;border-radius:12px;font-size:.95rem;box-shadow:2px 2px 0 var(--ink)}
 .rate button.tree{width:100%;font-size:1.3rem;padding:12px 0;letter-spacing:1px;background:linear-gradient(100deg,#ff3b3b,#ff7a1a,#ffb347,#ffd84d);color:#2a2140}
 .rate button.tree.on{animation:none;transform:scale(1.02);box-shadow:4px 4px 0 var(--ink),0 0 0 4px var(--acc2)}
+.note{font-size:.85rem;opacity:.7;margin:-4px 0 10px}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.snow i{position:absolute;top:-30px;font-style:normal;color:#e8f4ff;text-shadow:0 0 3px #6aa8ff,0 0 7px #9cc9ff;animation:snow linear infinite}
+@keyframes snow{to{transform:translate(var(--dx),calc(100vh + 40px)) rotate(360deg)}}
+.garland{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:26px;z-index:7;pointer-events:none}
+.garland svg{position:absolute;inset:0;width:100%;height:100%}
+.garland i{position:absolute;top:8px;width:9px;height:13px;margin-left:-4.5px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+main::after{content:"🎄";position:absolute;right:-8px;top:-26px;font-size:2.1rem;transform:rotate(14deg);pointer-events:none}
+body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.garland i{animation:none}}
 </style>
 </head>
 <body>
 <div class="scene" id="scene" aria-hidden="true"></div>
 <main id="app"></main>
 <script>
-const VERSION="3.1";
+const VERSION="3.2";
 // [назва, "на ..." для питання, символ]
 const S={
  ist:["Історія","історії","📜"],tech:["Технології","технологіях","🛠️"],bio:["Біологія","біології","🧬"],
@@ -200,6 +211,13 @@ const rEmo=r=>r===1000?"":r===100?"💯":RATE[Math.min(Math.max(r,1),10)-1];
 
 const st={step:"who",who:null,week:null,list:[],i:0,ans:[],dbg:null,dbgOpen:false,ed:null};
 const $=document.getElementById("app");
+const FAKE=((new URLSearchParams(location.search)).get("date")||"").match(/^\d{4}-\d{2}-\d{2}$/)?(new URLSearchParams(location.search)).get("date"):null; // для перевірки: ?date=2026-12-15
+const now=()=>FAKE?new Date(FAKE+"T12:00:00"):new Date();
+// ===== канікули: from/to — перший і останній день закриття =====
+const HOL={max:{from:20261212,to:20270103,back:"4 січня 2027"},roma:{from:20261224,to:20270110,back:"11 січня 2027"}};
+const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+const onHoliday=w=>{if(st.dbg!==null)return false;const x=ymd(now()),h=HOL[w];return !!h&&x>=h.from&&x<=h.to}; // у дебаг режимі канікули не діють
+const bothClosed=()=>onHoliday("roma")&&onHoliday("max");
 // ===== фон: щоразу інші шкільні емодзі в інших місцях =====
 (function(){
  const pool=["📚","✏️","🎒","📐","🎨","🔬","🧮","📏","🖍️","📓","🔭","🧪","🌍","🎵","⚽","🧠","💡","📖","🖊️","✂️","📎","🏫","🧬","🎓","🔔","🧲","🚀","🌟","🧩","🎭","📝","🍎","🏀","🎸","🎹","🥁","🎻","🎺","🌈","🦉","🐢","🦋","🐝","🐙","🦄","🐬","🦊","🐼","🍉","🍓","🍕","🍪","🧃","🥪","🚌","🚲","⛅","🌙","⭐","🎯","🏆","🥇","🎲","♟️","🎮","📷","🔍","🧭","🗺️","⏰","📅","💻","🔧","⚡","🌻","🍀","🧸","🎈","🎁","🎉","🏊","🥋","🎾","🏐","🧑‍🏫","🧑‍🎓","🔢","➕","🔠","🧑‍🔬","🌳","🦖","🪐"];
@@ -207,7 +225,7 @@ const $=document.getElementById("app");
  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const cols=5,rows=10,cells=[];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)cells.push([c,r]);
- shuf(cells);const em=shuf(pool.slice());
+ shuf(cells);const fest=["🎄","🎅","⛄","🎁","🔔","🦌","🧦","🍊","❄️","🎆","🕯️","🥂","🤶","🧣","🍪"]; const em=shuf(fest.slice()).slice(0,8).concat(shuf(pool.slice()));
  const sizes=[1.5,1.8,2.1,2.4,2.8];
  const el=document.getElementById("scene");if(!el)return;
  el.innerHTML=cells.slice(0,36).map(([c,r],k)=>{
@@ -219,7 +237,7 @@ const $=document.getElementById("app");
 const KEY="shkola-progress-v1";
 function persist(){
  try{
-  if(st.dbg!==null||st.step==="who"||st.step==="week"||st.step==="weekend"){localStorage.removeItem(KEY);return}
+  if(st.dbg!==null||st.step==="who"||st.step==="week"||st.step==="weekend"||st.step==="holiday"){localStorage.removeItem(KEY);return}
   if(!["q","hw","news","out"].includes(st.step))return;
   localStorage.setItem(KEY,JSON.stringify({day:st.day||new Date().toDateString(),who:st.who,week:st.week,i:st.i,step:st.step,ans:st.ans,mg:st.mg,hw:st.hw,news:st.news,sig:st.list.map(l=>l[0]+"|"+(l[3]||"")).join()}));
  }catch(_){}
@@ -227,7 +245,7 @@ function persist(){
 function restore(){
  try{
   const d=JSON.parse(localStorage.getItem(KEY)||"null");
-  if(!d||d.day!==new Date().toDateString()||(d.who!=="roma"&&d.who!=="max"))return;
+  if(!d||d.day!==new Date().toDateString()||(d.who!=="roma"&&d.who!=="max")||onHoliday(d.who))return;
   st.who=d.who;st.week=d.week;begin();st.day=d.day;
   st.mg=Array.isArray(d.mg)?d.mg.filter(Number.isInteger):[];st.list=mergedList(st.base,st.mg);
   const sig=st.list.map(l=>l[0]+"|"+(l[3]||"")).join();
@@ -242,14 +260,15 @@ const e=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot
 // ===== ТИМЧАСОВО: у Максима всі уроки "Математика" замінені (щоб прибрати — видали цей блок і SK) =====
 const TEMP=["Їбана хуйня","їбаній хуйні","🌀"];
 const isTemp=l=>l&&l[0]===TEMP[0];
+const dbl=l=>!!l&&l!==LUNCH&&!!(l[5]||(st.who==="max"&&l[0]==="Фізкультура")); // об'єднаний здвоєний урок або фізкультура Максима = 2 уроки
 const SK=k=>(st.who==="max"&&k==="math")?TEMP:S[k];
 const rTxt=r=>r===1000?"-TREE(3)":r;
 const okAns=a=>a.r===1000||(a.text.trim().length>0&&a.r!==0);
 
 function datePill(){return `<span class="date">📅 ${dateLine()}</span>`}
-function dayIdx(){return st.dbg!==null?st.dbg:new Date().getDay()}
+function dayIdx(){return st.dbg!==null?st.dbg:now().getDay()}
 function theDate(){
- const d=new Date(),real=d.getDay();
+ const d=now(),real=d.getDay();
  if(st.dbg!==null)d.setDate(d.getDate()+((st.dbg+6)%7)-((real+6)%7));
  return d;
 }
@@ -341,7 +360,7 @@ function dbgHtml(){
  if(st.dbgOpen){
   h+=`<p class="sub" style="margin:10px 0 0">Версія застосунку: ${VERSION}</p>
   <h3>Перемикання днів</h3>
-  <p class="sub" style="margin-bottom:8px">Зараз: ${st.dbg===null?"автоматично ("+WD[new Date().getDay()]+")":WD[st.dbg]}</p>
+  <p class="sub" style="margin-bottom:8px">Зараз: ${st.dbg===null?"автоматично ("+WD[now().getDay()]+")":WD[st.dbg]}</p>
   <div class="row"><button class="${st.dbg===null?'on':''}" data-dbg="auto">Авто</button>
   ${[1,2,3,4,5,6,0].map(i=>`<button class="${st.dbg===i?'on':''}" data-dbg="${i}">${WDS[i]}</button>`).join("")}</div>
   <h3>Розклад</h3>
@@ -364,8 +383,12 @@ function render(){
  let h="",dbg=false;
  if(st.step==="who"){
   dbg=true;
-  h=`<div class="hero">🎒</div><h1>Що було в школі?</h1><p class="sub">Розкажи, як пройшов день! Хто ти?</p>
+  h=bothClosed()?`<div class="hero">⛄</div><h1>Сайт тимчасово закритий</h1><p class="sub">Зараз канікули ❄️ Відпочивайте, набирайтеся сил і гарно проводьте свята! 🎄<br>Максим повертається ${HOL.max.back}, Рома ${HOL.roma.back}.</p>`:
+  `<div class="hero">🎒</div><h1>Що було в школі?</h1><p class="sub">Розкажи, як пройшов день! Хто ти?</p>
   <div class="row"><button class="big roma" data-who="roma"><span>😎</span>Рома</button><button class="big max" data-who="max"><span>🥐</span>Максим</button></div>`;
+ }else if(st.step==="holiday"){
+  h=`<div class="hero">⛄</div><h1>Канікули!</h1><p class="sub">Зараз канікули 🎄 Відпочивай, набирайся сил і гарно проводь свята! Вертайся ${HOL[st.holWho].back}, на тебе вже чекатимуть уроки 😉</p>
+  <button class="go" data-act="home">← Назад</button>`;
  }else if(st.step==="week"){
   h=`<div class="hero">📅</div><h2>Який зараз тиждень?</h2>
   <div class="row"><button class="big wa" data-week="A"><span>🅰️</span>Тиждень A</button><button class="big wb" data-week="B"><span>🅱️</span>Тиждень B</button></div>
@@ -377,7 +400,7 @@ function render(){
  }else if(st.step==="q"){
   const l=st.list[st.i],a=st.ans[st.i],last=st.i===st.list.length-1;
   h=`${datePill()}<div class="bar"><i style="width:${st.i/st.list.length*100}%"></i></div>${st.restored?'<p class="sub" style="margin:0 0 8px">↩️ Продовжуємо з того місця, де ти зупинився</p>':""}
-  <h2>${l[2]} ${l===LUNCH?"Що ти їв на обід?":`Що у тебе було на ${e(l[1])}${l[3]?" ("+l[3]+"-й урок)":""}?`}</h2>
+  <h2>${l[2]} ${l===LUNCH?"Що ти їв на обід?":`Що у тебе було на ${e(l[1])}${l[3]?" ("+l[3]+"-й урок)":""}?`}</h2>${dbl(l)?'<p class="note">🕒 Це 2 уроки поспіль</p>':""}
   ${isTemp(l)&&a.r!==1000?"":`<textarea id="txt" placeholder="${l===LUNCH?'Що їли, смачно чи ні...':'Напиши, що було на уроці...'}">${e(a.r<0?"":a.text)}</textarea>`}
   <p class="sub" style="margin-bottom:8px">${l===LUNCH?"Оцінка обіду":"Оцінка уроку"}</p>
   <div class="row rate">${isTemp(l)?`<button class="tree ${a.r===1000?'on':''}" data-r="1000">-TREE(3)</button>`:RATE.map((r,i)=>`<button class="${a.r===i+1?'on':''}" style="--c:hsl(${i*13} 95% 62%)" data-r="${i+1}">${r}<small>${i+1}</small></button>`).join("")+(l===LUNCH?`<button class="hundred ${a.r===100?'on':''}" data-r="100">💯 <b>100</b></button>`:"")}</div>
@@ -437,7 +460,7 @@ function build(){
  const nm=st.who==="roma"?"Рома":"Максим",ic=st.who==="roma"?"😎":"🥐";
  const rated=[];
  const body=st.list.map((l,i)=>{
-  const a=st.ans[i],title=`${l[2]} ${l[0]}${l[3]?", "+l[3]+"-й урок":""}${a.sub?" (заміна 🔄)":""}`;
+  const a=st.ans[i],title=`${l[2]} ${l[0]}${l[3]?", "+l[3]+"-й урок":""}${dbl(l)?" (2 уроки)":""}${a.sub?" (заміна 🔄)":""}`;
   if(a.r<=0){
    if(l===LUNCH)return `${title} — не було`;
    return `${l[2]} ${strike(l[0]+(l[3]?", "+l[3]+"-й урок":""))} — скасовано`;
@@ -489,7 +512,7 @@ $.addEventListener("click",async ev=>{
  if(st.step==="who"&&ev.target.closest(".hero")){st.taps=(st.taps||0)+1;if(st.taps>=5){st.dbgShown=true;st.taps=0;render()}return}
  st.restored=false;
  const b=ev.target.closest("button");if(!b)return;const d=b.dataset,ed=st.ed;
- if(d.who){st.who=d.who;if(d.who==="max")st.step="week";else begin()}
+ if(d.who){if(onHoliday(d.who)){st.holWho=d.who;st.step="holiday"}else{st.who=d.who;if(d.who==="max")st.step="week";else begin()}}
  else if(d.week){st.week=d.week;begin()}
  else if(d.dbg!==undefined){st.dbg=d.dbg==="auto"?null:+d.dbg}
  else if(d.r){save();const a=st.ans[st.i];a.r=a.r===+d.r?0:+d.r}
@@ -526,6 +549,19 @@ $.addEventListener("click",async ev=>{
  }else return;
  render();
 });
+(function(){ // сніжок
+ const el=document.createElement("div");el.className="snow";el.setAttribute("aria-hidden","true");
+ const ch=["❄","❅","❆","•","❄"],n=matchMedia("(max-width:600px)").matches?26:40;
+ el.innerHTML=Array.from({length:n},()=>{const dur=10+Math.random()*10;return `<i style="left:${(Math.random()*100).toFixed(1)}%;font-size:${(8+Math.random()*12).toFixed(0)}px;opacity:${(.55+Math.random()*.4).toFixed(2)};--dx:${(Math.random()*80-40).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random()*dur).toFixed(1)}s">${ch[Math.floor(Math.random()*ch.length)]}</i>`}).join("");
+ document.body.appendChild(el);
+})();
+(function(){ // гірлянда
+ const g=document.createElement("div");g.className="garland";g.setAttribute("aria-hidden","true");
+ const n=12,seg=100/n,cols=["#ff4d6d","#ffd23f","#4dd4ff","#7be495","#ff9f43","#b28dff"];
+ let d="M0,2";for(let i=0;i<n;i++)d+=` Q${(seg*(i+.5)).toFixed(2)},14 ${(seg*(i+1)).toFixed(2)},2`;
+ g.innerHTML=`<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#2a2140" stroke-width="1.6" vector-effect="non-scaling-stroke" opacity=".7"/></svg>`+Array.from({length:n},(_,i)=>`<i style="left:${(seg*(i+.5)).toFixed(2)}%;--c:${cols[i%cols.length]};animation-delay:${(i%4)*.4}s"></i>`).join("");
+ document.body.appendChild(g);
+})();
 restore();
 render();
 </script>
